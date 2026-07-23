@@ -46,38 +46,37 @@ servicios de terceros.
 ## Arquitectura
 
 ```mermaid
-flowchart LR
-    subgraph CLIENTE [" Cliente "]
+flowchart TB
+    subgraph CLIENTE ["Canales de atención"]
+        direction LR
         W["Interfaz web"]
-        A["Avatar 3D · voz"]
+        A["Avatar 3D con voz"]
         T["Mensajería"]
     end
 
-    subgraph APP [" Aplicación · Next.js en Docker "]
-        SEC["Capa de seguridad<br/>límite de peticiones · moderación"]
-        RAG["Motor RAG<br/>vectorización · caché · recuperación"]
-        AG["Lógica del agente-guía"]
+    subgraph APP ["Aplicación · Next.js sobre Docker"]
+        direction TB
+        SEC["Capa de seguridad<br/><i>límite de peticiones · moderación</i>"]
+        RAG["Motor RAG<br/><i>vectorización · caché · recuperación</i>"]
+        AG["Lógica del agente-guía<br/><i>estado del trámite</i>"]
+        SEC --> RAG --> AG
     end
 
-    subgraph DATOS [" Persistencia "]
-        PG[("PostgreSQL<br/>+ pgvector")]
-    end
+    PG[("PostgreSQL + pgvector<br/><i>corpus normativo vectorizado</i>")]
+    OL["Servidor de inferencia · GPU institucional<br/><i>Ollama · bge-m3 · Gemma 4 · Qwen3</i>"]
 
-    subgraph GPU [" Servidor de inferencia · GPU institucional "]
-        OL["Ollama<br/>bge-m3 · Gemma 4 · Qwen3"]
-    end
-
-    W --> SEC
-    A --> SEC
-    T --> SEC
-    SEC --> RAG
+    CLIENTE <==> APP
     RAG <--> PG
-    RAG <-->|"túnel SSH cifrado"| OL
-    RAG --> AG
-    AG --> W
-    AG --> A
-    AG --> T
+    RAG <-.->|"túnel SSH cifrado"| OL
+
+    classDef cli fill:#eef2ff,stroke:#4338ca,color:#1e1b4b
+    classDef app fill:#f5f3ff,stroke:#6d28d9,color:#2e1065
+    classDef inf fill:#fff7ed,stroke:#c2410c,color:#431407
+    class W,A,T cli
+    class SEC,RAG,AG app
+    class PG,OL inf
 ```
+
 
 ### Recorrido de una consulta
 
