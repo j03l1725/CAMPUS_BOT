@@ -1,0 +1,6 @@
+node_modules
+.env
+package-lock.json
+*.md
+fix-*.js
+service-account.json

@@ -1,0 +1,11 @@
+node_modules
+.next
+.git
+.vercel
+npm-debug.log
+.env
+.env.*
+service-account.json
+README.md
+Dockerfile
+.dockerignore

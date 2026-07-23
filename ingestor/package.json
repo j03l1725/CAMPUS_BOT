@@ -1,0 +1,16 @@
+{
+  "name": "campusbot-ingestor",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Pipeline de ingesta: PDF → chunks → embeddings → Supabase",
+  "scripts": {
+    "ingest": "node index.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1",
+    "dotenv": "^16",
+    "google-auth-library": "^10.6.2",
+    "pdf-parse": "^1.1.1",
+    "pg": "^8.13.1"
+  }
+}

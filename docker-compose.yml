@@ -1,0 +1,83 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: campusbot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - campusbot_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Túnel SSH cifrado y persistente hacia Ollama (GPU LabITI). El contenedor web
+  # accede a los modelos locales vía http://ollama-tunnel:11434 (red interna).
+  ollama-tunnel:
+    build:
+      context: ./tunnel
+    container_name: campusbot-ollama-tunnel
+    restart: unless-stopped
+    command: ["-L", "0.0.0.0:11434:127.0.0.1:11434", "jmoralesjativa@ssh-labiti.indoamericatech.com"]
+    volumes:
+      - /home/joel-superadmin/.ssh/gpu_tunnel:/key:ro
+    networks:
+      - internal
+
+  web:
+    build:
+      context: ./campus-bot
+    container_name: campusbot-web
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+      - coolify
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.http-campusbot.entryPoints=http
+      - "traefik.http.routers.http-campusbot.rule=Host(`${DOMAIN}`)"
+      - traefik.http.routers.https-campusbot.entryPoints=https
+      - "traefik.http.routers.https-campusbot.rule=Host(`${DOMAIN}`)"
+      - traefik.http.routers.https-campusbot.tls=true
+      - traefik.http.routers.https-campusbot.tls.certresolver=letsencrypt
+      - traefik.http.services.campusbot.loadbalancer.server.port=3000
+
+  # Carga puntual de embeddings desde los PDFs. No arranca con `up`.
+  # Ejecutar con:  docker compose --profile ingest run --rm ingestor
+  ingestor:
+    build:
+      context: ./ingestor
+    profiles: ["ingest"]
+    env_file:
+      - .env
+    environment:
+      DOCS_DIR: /docs
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - internal
+    volumes:
+      - ./docs-md:/docs:ro
+
+volumes:
+  campusbot_pgdata:
+
+networks:
+  internal:
+    driver: bridge
+  coolify:
+    external: true

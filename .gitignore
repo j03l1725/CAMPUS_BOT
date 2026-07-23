@@ -1,0 +1,23 @@
+# Dependencias y artefactos de compilación
+node_modules/
+.next/
+dist/
+build/
+out/
+*.tsbuildinfo
+
+# Variables de entorno y credenciales (solo se versiona .env.example)
+.env
+.env.*
+!.env.example
+service-account.json
+*.pem
+*.key
+*.p12
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
